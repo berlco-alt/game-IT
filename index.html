@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <title>🏃 ПОБЕГ ОТ БАГОВ</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(145deg, #0a0f1e 0%, #0c1222 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 15px;
+        }
+        .game-container {
+            background: #000000;
+            border-radius: 28px;
+            padding: 15px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.6), inset 0 0 20px rgba(0,255,0,0.15);
+            border: 1px solid #2aff6e;
+            max-width: 1000px;
+            width: 100%;
+            position: relative;
+        }
+        .sound-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #1a2a2a;
+            border: 2px solid #3eff9e;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: 0.1s;
+        }
+        .sound-btn:active { transform: scale(0.95); background: #2a3a3a; }
+        @media (max-width: 768px) {
+            .sound-btn { width: 40px; height: 40px; font-size: 20px; top: 10px; right: 10px; }
+            .game-container { padding: 10px; }
+            .info-panel { padding: 6px 10px; gap: 6px; }
+            .score-box, .progress-box, .record-box, .points-box, .daily-box, .controls { font-size: 11px; padding: 3px 8px; }
+            .mode-btn, .diff-btn, .skin-btn { font-size: 9px; padding: 3px 8px; }
+            .status { font-size: 10px; }
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 0 0 3px #1a3a2a, 0 0 0 6px #0f2120;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+            cursor: pointer;
+            background: #000;
+            border-radius: 12px;
+            width: 100%;
+            height: auto;
+        }
+        @media (min-width: 769px) {
+            canvas { width: 800px; height: auto; }
+        }
+        
+        .mode-panel, .difficulty-panel, .skin-panel {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        .skin-btn {
+            background: #1a2a2a;
+            border: 1px solid #f1c40f;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 30px;
+            color: #f1c40f;
+            cursor: pointer;
+        }
+        .skin-btn.active {
+            background: #f1c40f;
+            color: #0a0f1e;
+            box-shadow: 0 0 8px #f1c40f;
+        }
+        .skin-btn.legendary {
+            border-color: #ff6600;
+            color: #ffaa66;
+        }
+        .skin-btn.legendary.active {
+            background: #ff6600;
+            color: #0a0f1e;
+        }
+        .mode-btn {
+            background: #1a2a2a;
+            border: 1px solid #3eff9e;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 5px 14px;
+            border-radius: 30px;
+            color: #8effb0;
+            cursor: pointer;
+        }
+        .mode-btn.active {
+            background: #3eff9e;
+            color: #0a0f1e;
+            box-shadow: 0 0 8px #3eff9e;
+        }
+        .diff-btn {
+            background: #1a2a2a;
+            border: 1px solid #3eff9e;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 30px;
+            color: #8effb0;
+            cursor: pointer;
+        }
+        .diff-btn.active {
+            background: #3eff9e;
+            color: #0a0f1e;
+            box-shadow: 0 0 8px #3eff9e;
+        }
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: #010a0f;
+            padding: 8px 15px;
+            border-radius: 60px;
+            border-left: 4px solid #3eff9e;
+            border-right: 4px solid #3eff9e;
+        }
+        .score-box, .progress-box, .record-box, .controls, .points-box, .daily-box {
+            font-weight: bold;
+            background: #000000;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 13px;
+        }
+        .score-box { color: #0eff72; }
+        .progress-box { color: #f1c40f; }
+        .record-box { color: #ffd966; }
+        .points-box { color: #ff99cc; background: #2a0a2a; cursor: pointer; }
+        .daily-box { color: #87ceeb; background: #0a2a3a; cursor: pointer; }
+        .controls { background: #0f1a1f; color: #7fcdff; }
+        button {
+            background: #1f3a3a;
+            border: none;
+            font-weight: bold;
+            font-size: 13px;
+            padding: 5px 14px;
+            border-radius: 60px;
+            color: #b0ffc0;
+            cursor: pointer;
+        }
+        .status {
+            font-size: 11px;
+            background: #031010;
+            padding: 5px 10px;
+            border-radius: 18px;
+            color: #9effb0;
+            text-align: center;
+            margin-top: 8px;
+        }
+        .mobile-jump-btn {
+            display: none;
+            background: linear-gradient(145deg, #2ecc71, #27ae60);
+            border: none;
+            font-weight: bold;
+            font-size: 24px;
+            padding: 14px;
+            border-radius: 60px;
+            color: #0a0f1e;
+            cursor: pointer;
+            margin-top: 12px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 5px 0 #1e8449;
+        }
+        .mobile-jump-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1e8449; }
+        @media (max-width: 768px) {
+            .controls { display: none; }
+            .mobile-jump-btn { display: block; }
+        }
+        .victory-text { font-size: 16px; color: #f1c40f; text-align: center; margin-top: 8px; animation: pulse 0.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.7; } 100% { opacity: 1; text-shadow: 0 0 15px #f1c40f; } }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #0a0f1a;
+            border: 2px solid #f1c40f;
+            border-radius: 28px;
+            padding: 20px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #f1c40f;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .modal-skins {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+        .modal-skin-btn {
+            background: #1a2a2a;
+            border: 1px solid #f1c40f;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 8px 12px;
+            border-radius: 30px;
+            color: #f1c40f;
+            cursor: pointer;
+            min-width: 100px;
+            text-align: center;
+        }
+        .modal-skin-btn.legendary { border-color: #ff6600; color: #ffaa66; }
+        .modal-skin-btn.locked { opacity: 0.5; cursor: not-allowed; }
+        .modal-skin-btn.active { background: #f1c40f; color: #0a0f1e; }
+        .modal-skin-btn.legendary.active { background: #ff6600; }
+        .close-modal {
+            background: #e74c3c;
+            margin-top: 15px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+<div>
+    <div class="game-container">
+        <div class="sound-btn" id="soundBtn">🔊</div>
+        <div class="mode-panel" id="modePanel">
+            <div class="mode-btn" data-mode="endless">🏃 БЕСКОНЕЧНЫЙ</div>
+            <div class="mode-btn active" data-mode="victory">🏆 ПОБЕДА (80 багов)</div>
+        </div>
+        <div class="difficulty-panel" id="diffPanel">
+            <div class="diff-btn" data-diff="easy">🟢 ЛЕГКО</div>
+            <div class="diff-btn" data-diff="medium" class="active">🟡 СРЕДНЕ</div>
+            <div class="diff-btn" data-diff="hard">🟠 ТЯЖЕЛО</div>
+            <div class="diff-btn" data-diff="extreme">🔴 ХАРДКОР</div>
+            <div class="diff-btn" data-diff="insane">💀 ЭКСТРИМ</div>
+        </div>
+        <div class="skin-panel" id="skinPanel"></div>
+        <canvas id="gameCanvas" width="800" height="450"></canvas>
+        <div class="info-panel">
+            <div class="score-box">🏁 <span id="scoreValue">0</span> м</div>
+            <div class="progress-box" id="progressBox">📊 ПРОГРЕСС: <span id="progressValue">0</span>%</div>
+            <div class="record-box">🏆 РЕКОРД <span id="recordValue">0</span> м</div>
+            <div class="points-box" id="shopBtn">⭐ <span id="pointsValue">0</span> 🛒</div>
+            <div class="daily-box" id="dailyBtn">🎁 ЕЖЕДНЕВНЫЙ БОНУС</div>
+            <div class="controls">␣ / ТАП</div>
+            <button id="resetBtn">🔄 РЕСТАРТ</button>
+        </div>
+        <div class="status" id="gameStatusText">⚡ ИГРАЙ И КОПИ ОЧКИ ⭐ ⚡</div>
+        <div id="victoryMessage" style="display: none;" class="victory-text">🎉 УРА! ТЫ СМОГ НАПИСАТЬ КОД БЕЗ БАГОВ! 🎉</div>
+        <button class="mobile-jump-btn" id="mobileJumpBtn">⬆️ ПРЫЖОК ⬆️</button>
+    </div>
+</div>
+
+<div id="shopModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">🛒 МАГАЗИН СКИНОВ</div>
+        <div class="modal-skins" id="modalSkins"></div>
+        <button class="close-modal" id="closeModalBtn">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        
+        // Размеры холста
+        const W = 800;
+        const H = 450;
+        canvas.width = W;
+        canvas.height = H;
+        
+        // ========== ЗВУКИ ==========
+        let audioCtx = null;
+        let soundEnabled = true;
+        const soundBtn = document.getElementById('soundBtn');
+        
+        function initAudio(){ if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        
+        function playJumpSound(){
+            if(!soundEnabled) return;
+            try{
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.value = 523.25;
+                gain.gain.value = 0.12;
+                gain.gain.exponentialRampToValueAtTime(0.00001, now + 0.2);
+                osc.start();
+                osc.stop(now + 0.2);
+            }catch(e){}
+        }
+        
+        function playDeathSound(){
+            if(!soundEnabled) return;
+            try{
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.value = 200;
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.5);
+                gain.gain.value = 0.3;
+                gain.gain.exponentialRampToValueAtTime(0.00001, now + 0.6);
+                osc.start();
+                osc.stop(now + 0.6);
+            }catch(e){}
+        }
+        
+        function toggleSound(){
+            soundEnabled = !soundEnabled;
+            soundBtn.innerHTML = soundEnabled ? "🔊" : "🔇";
+        }
+        
+        soundBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
+        
+        // ========== СКИНЫ ==========
+        let legendarySkins = {
+            coder: { name: "👾 КОДЕР", price: 0, unlocked: true, legendary: true, gravity: 0.62, jumpPower: -10.0, lives: 0, extraLife: false, icon: "👨‍💻" },
+            hdd: { name: "⚙️ СТАРЫЙ HDD", price: 0, unlocked: false, legendary: true, gravity: 0.7, jumpPower: -10.5, lives: 3, extraLife: false, icon: "💾" },
+            neon: { name: "⚡ ПОБЕДИТЕЛЬ ЛАГОВ", price: 0, unlocked: false, legendary: true, gravity: 0.7, jumpPower: -10.5, lives: 0, extraLife: true, icon: "⚡" },
+            kain: { name: "🌌 KAIN", price: 0, unlocked: false, legendary: true, gravity: 0.68, jumpPower: -10.3, lives: 0, extraLife: false, icon: "🌌" }
+        };
+        
+        let normalSkins = {
+            gamer: { name: "🎮 ГЕЙМЕР", price: 100, icon: "🎮", color: "#00ff88" },
+            king: { name: "👑 КОРОЛЬ", price: 200, icon: "👑", color: "#ffd700" },
+            robot: { name: "🤖 РОБОТ", price: 150, icon: "🤖", color: "#88aaff" },
+            cat: { name: "🐱 КОТ", price: 80, icon: "🐱", color: "#ffaa66" },
+            dragon: { name: "🐉 ДРАКОН", price: 300, icon: "🐉", color: "#ff6633" },
+            ghost: { name: "👻 ПРИЗРАК", price: 200, icon: "👻", color: "#ccddff" }
+        };
+        
+        let allSkins = { ...legendarySkins, ...normalSkins };
+        let currentSkin = "coder";
+        let points = 0;
+        
+        let highScores = { easy: 0, medium: 0, hard: 0, extreme: 0, insane: 0 };
+        let stats = {
+            totalJumps: 0,
+            totalBugsFixed: 0,
+            totalDeaths: 0,
+            lastDaily: null,
+            victoryCompleted: false
+        };
+        
+        function loadData(){
+            let saved = localStorage.getItem('runnerMobileData');
+            if(saved){
+                try{
+                    let s = JSON.parse(saved);
+                    if(s.points !== undefined) points = s.points;
+                    if(s.stats) stats = s.stats;
+                    if(s.highScores) highScores = s.highScores;
+                    if(s.skins){
+                        for(let id in s.skins){
+                            if(legendarySkins[id]) legendarySkins[id].unlocked = s.skins[id].unlocked;
+                            if(normalSkins[id]) normalSkins[id].unlocked = s.skins[id].unlocked;
+                        }
+                    }
+                    if(s.currentSkin) currentSkin = s.currentSkin;
+                }catch(e){}
+            }
+            if(!legendarySkins.coder.unlocked) legendarySkins.coder.unlocked = true;
+            updatePointsDisplay();
+            updateRecordDisplay();
+            renderSkinPanel();
+            renderShopModal();
+        }
+        
+        function saveData(){
+            let skinsSave = {};
+            for(let id in allSkins){
+                skinsSave[id] = { unlocked: allSkins[id].unlocked };
+            }
+            localStorage.setItem('runnerMobileData', JSON.stringify({
+                points: points,
+                stats: stats,
+                highScores: highScores,
+                skins: skinsSave,
+                currentSkin: currentSkin
+            }));
+        }
+        
+        function updatePointsDisplay(){
+            document.getElementById('pointsValue').innerText = points;
+        }
+        
+        function updateRecordDisplay(){
+            let diff = currentDifficulty;
+            let record = highScores[diff] || 0;
+            document.getElementById('recordValue').innerText = record;
+        }
+        
+        function renderSkinPanel(){
+            const panel = document.getElementById('skinPanel');
+            panel.innerHTML = '';
+            let skin = allSkins[currentSkin];
+            if(skin){
+                const btn = document.createElement('div');
+                btn.className = `skin-btn ${legendarySkins[currentSkin] ? 'legendary' : ''} active`;
+                btn.innerText = `${skin.icon || skin.name} ${skin.name}`;
+                panel.appendChild(btn);
+            }
+        }
+        
+        function renderShopModal(){
+            const container = document.getElementById('modalSkins');
+            container.innerHTML = '';
+            for(let [id, skin] of Object.entries(legendarySkins)){
+                const btn = document.createElement('div');
+                btn.className = `modal-skin-btn legendary ${currentSkin === id ? 'active' : ''}`;
+                let status = "";
+                if(!skin.unlocked){
+                    if(id==='hdd') status = " (1000 очков)";
+                    if(id==='neon') status = " (победа)";
+                    if(id==='kain') status = " (150 багов)";
+                    btn.classList.add('locked');
+                }
+                btn.innerText = skin.unlocked ? `${skin.icon} ${skin.name}` : `🔒 ${skin.name}${status}`;
+                btn.addEventListener('click', () => buySkin(id));
+                container.appendChild(btn);
+            }
+            for(let [id, skin] of Object.entries(normalSkins)){
+                const btn = document.createElement('div');
+                btn.className = `modal-skin-btn ${currentSkin === id ? 'active' : ''}`;
+                btn.innerText = skin.unlocked ? `${skin.icon} ${skin.name}` : `🔒 ${skin.name} (${skin.price}⭐)`;
+                btn.addEventListener('click', () => buySkin(id));
+                container.appendChild(btn);
+            }
+        }
+        
+        function buySkin(skinId){
+            let skin = allSkins[skinId];
+            if(!skin) return;
+            if(skin.unlocked){
+                currentSkin = skinId;
+                saveData();
+                renderSkinPanel();
+                renderShopModal();
+                applySkinBonuses();
+                resetGame();
+                statusDiv.innerHTML = `🎨 СКИН СМЕНЁН: ${skin.name}! 🎨`;
+                return;
+            }
+            if(points >= skin.price){
+                points -= skin.price;
+                skin.unlocked = true;
+                saveData();
+                updatePointsDisplay();
+                renderShopModal();
+                renderSkinPanel();
+                statusDiv.innerHTML = `🎉 КУПЛЕН СКИН: ${skin.name}! 🎉`;
+            } else {
+                statusDiv.innerHTML = `❌ НЕ ХВАТАЕТ ⭐! НУЖНО ${skin.price} ⭐`;
+            }
+        }
+        
+        function dailyBonus(){
+            const today = new Date().toDateString();
+            if(stats.lastDaily === today){
+                statusDiv.innerHTML = "🎁 БОНУС УЖЕ ПОЛУЧЕН! ЗАВТРА НОВЫЙ! 🎁";
+                return;
+            }
+            stats.lastDaily = today;
+            let bonus = 100;
+            points += bonus;
+            saveData();
+            updatePointsDisplay();
+            statusDiv.innerHTML = `🎁 ЕЖЕДНЕВНЫЙ БОНУС: +${bonus}⭐ 🎁`;
+        }
+        
+        // ========== ОСНОВНАЯ ИГРА ==========
+        let gameRunning = false;
+        let currentScore = 0;
+        let currentDifficulty = "medium";
+        let progress = 0;
+        let victory = false;
+        let gameMode = "victory";
+        
+        let gravity = 0.7;
+        let jumpPower = -10.5;
+        let extraLife = false;
+        let extraLifeUsed = false;
+        let hddLives = 0;
+        
+        function applySkinBonuses(){
+            let skin = legendarySkins[currentSkin];
+            if(skin && skin.legendary && skin.unlocked){
+                gravity = skin.gravity;
+                jumpPower = skin.jumpPower;
+                extraLife = skin.extraLife;
+                extraLifeUsed = false;
+                hddLives = skin.lives;
+            } else {
+                gravity = 0.7;
+                jumpPower = -10.5;
+                extraLife = false;
+                hddLives = 0;
+            }
+        }
+        
+        const GROUND_Y = H - 65;
+        const PLAYER_W = 24;
+        const PLAYER_H = 32;
+        let player = { x: 85, y: GROUND_Y - PLAYER_H, vy: 0, grounded: true, width: PLAYER_W, height: PLAYER_H };
+        let obstacles = [];
+        const OBSTACLES_LIB = [
+            { name: 'win_update', color1: '#2d7edf', color2: '#ffcc33', icon: '⬆️', w: 22, h: 32 },
+            { name: 'old_hdd',    color1: '#4e5b62', color2: '#1f2b2e', icon: '💾', w: 24, h: 28 },
+            { name: 'bsod_monitor',color1: '#2050a0', color2: '#b0c4de', icon: '🖥️', w: 28, h: 30 }
+        ];
+        
+        // НАСТРОЙКИ ДЛЯ ТЕЛЕФОНА (ОЧЕНЬ ЛЕГКО)
+        let currentSpeed = 4.2;
+        let baseSpeed = isMobile ? 2.8 : 4.0;      // скорость на телефоне 2.8 (было 3.2)
+        let speedRamp = isMobile ? 800 : 500;      // рост скорости реже
+        let spawnMinGap = isMobile ? 48 : 28;      // препятствия реже
+        let spawnMaxGap = isMobile ? 75 : 55;
+        let spawnTimer = 0;
+        let deathFlash = 0;
+        let animFrame;
+        let jumpLock = false;
+        let youDiedOpacity = 0;
+        let lastJumpTime = 0;
+        
+        const scoreSpan = document.getElementById('scoreValue');
+        const progressSpan = document.getElementById('progressValue');
+        const progressBox = document.getElementById('progressBox');
+        const statusDiv = document.getElementById('gameStatusText');
+        const victoryDiv = document.getElementById('victoryMessage');
+        const resetBtn = document.getElementById('resetBtn');
+        const mobileJumpBtn = document.getElementById('mobileJumpBtn');
+        const shopBtn = document.getElementById('shopBtn');
+        const dailyBtn = document.getElementById('dailyBtn');
+        const modal = document.getElementById('shopModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const diffBtns = document.querySelectorAll('.diff-btn');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        
+        function openShop(){ modal.style.display = 'flex'; }
+        function closeShop(){ modal.style.display = 'none'; }
+        shopBtn.addEventListener('click', openShop);
+        closeModalBtn.addEventListener('click', closeShop);
+        window.addEventListener('click', (e) => { if(e.target === modal) closeShop(); });
+        
+        function setGameMode(mode){
+            gameMode = mode;
+            if(mode === 'endless'){
+                progressBox.style.display = 'none';
+                victoryDiv.style.display = 'none';
+                statusDiv.innerHTML = "🏃‍♂️ БЕСКОНЕЧНЫЙ ПОБЕГ! 🏃‍♂️";
+            } else {
+                progressBox.style.display = 'flex';
+                statusDiv.innerHTML = "🏆 ПРЫГАЙ ЧЕРЕЗ 80 БАГОВ 🏆";
+            }
+            resetGame();
+        }
+        
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                setGameMode(btn.dataset.mode);
+            });
+        });
+        
+        function updateProgressUI(){
+            let percent = Math.min(100, Math.floor(progress));
+            progressSpan.innerText = percent;
+            if(gameMode === 'victory' && progress >= 100 && !victory){
+                victory = true;
+                gameRunning = false;
+                victoryDiv.style.display = 'block';
+                statusDiv.innerHTML = "🏆 ПОБЕДА! КОД НАПИСАН БЕЗ БАГОВ! 🏆";
+                statusDiv.style.color = "#f1c40f";
+                stats.victoryCompleted = true;
+                saveData();
+                if(!legendarySkins.neon.unlocked){
+                    legendarySkins.neon.unlocked = true;
+                    renderShopModal();
+                }
+            }
+        }
+        
+        function setDifficultyParams(diff){
+            currentDifficulty = diff;
+            updateRecordDisplay();
+            let baseSpd, ramp, minG, maxG;
+            switch(diff){
+                case 'easy':   baseSpd = 2.5; ramp = 900; minG = 50; maxG = 85; break;
+                case 'medium': baseSpd = 3.2; ramp = 700; minG = 40; maxG = 70; break;
+                case 'hard':   baseSpd = 4.0; ramp = 500; minG = 32; maxG = 55; break;
+                case 'extreme':baseSpd = 4.8; ramp = 400; minG = 26; maxG = 48; break;
+                case 'insane': baseSpd = 5.5; ramp = 320; minG = 20; maxG = 40; break;
+                default: break;
+            }
+            if(isMobile){
+                baseSpd = baseSpd * 0.85;
+                ramp = ramp * 1.2;
+                minG = Math.floor(minG * 1.3);
+                maxG = Math.floor(maxG * 1.3);
+            }
+            baseSpeed = baseSpd;
+            speedRamp = ramp;
+            spawnMinGap = minG;
+            spawnMaxGap = maxG;
+            currentSpeed = baseSpeed;
+        }
+        
+        function setDifficulty(diff){
+            setDifficultyParams(diff);
+            resetGame();
+        }
+        
+        diffBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                diffBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                setDifficulty(btn.dataset.diff);
+            });
+        });
+        
+        function resetGame(){
+            victory = false;
+            gameRunning = true;
+            currentScore = 0;
+            progress = 0;
+            currentSpeed = baseSpeed;
+            obstacles = [];
+            player.y = GROUND_Y - PLAYER_H;
+            player.vy = 0;
+            player.grounded = true;
+            jumpLock = false;
+            deathFlash = 0;
+            youDiedOpacity = 0;
+            applySkinBonuses();
+            spawnTimer = Math.floor(Math.random() * 25) + 20;
+            document.getElementById('scoreValue').innerText = "0";
+            updateProgressUI();
+            victoryDiv.style.display = 'none';
+            if(gameMode === 'endless'){
+                progressBox.style.display = 'none';
+                statusDiv.innerHTML = "🏃‍♂️ БЕСКОНЕЧНЫЙ ПОБЕГ! 🏃‍♂️";
+            } else {
+                progressBox.style.display = 'flex';
+                statusDiv.innerHTML = "🏆 ПРЫГАЙ ЧЕРЕЗ 80 БАГОВ 🏆";
+            }
+            statusDiv.style.color = "#b5ffce";
+        }
+        
+        function applyHitEffect(message, color){
+            deathFlash = 8;
+            statusDiv.innerHTML = message;
+            statusDiv.style.color = color;
+            setTimeout(() => {
+                if(statusDiv.innerHTML === message) statusDiv.innerHTML = "🏃‍♂️ БЕГИ! 🏃‍♂️";
+                statusDiv.style.color = "#b5ffce";
+            }, 1200);
+        }
+        
+        function gameOver(){
+            if(victory) return;
+            if(extraLife && !extraLifeUsed){
+                extraLifeUsed = true;
+                applyHitEffect("💚 ДОП. ЖИЗНЬ! ПРОДОЛЖАЙ! 💚", "#2ecc71");
+                stats.totalDeaths++;
+                saveData();
+                return;
+            }
+            if(hddLives > 0){
+                hddLives--;
+                applyHitEffect(`🛡️ ЖЕЛЕЗНАЯ ВЫДЕРЖКА! ОСТАЛОСЬ ${hddLives} ЖИЗНЕЙ 🛡️`, "#f39c12");
+                stats.totalDeaths++;
+                saveData();
+                return;
+            }
+            playDeathSound();
+            gameRunning = false;
+            deathFlash = 12;
+            youDiedOpacity = 1.0;
+            stats.totalDeaths++;
+            
+            let intScore = Math.floor(currentScore);
+            if(intScore > (highScores[currentDifficulty] || 0)){
+                highScores[currentDifficulty] = intScore;
+                updateRecordDisplay();
+                saveData();
+                if(intScore >= 1000 && !legendarySkins.hdd.unlocked){
+                    legendarySkins.hdd.unlocked = true;
+                    renderShopModal();
+                    statusDiv.innerHTML = "🎉 НОВЫЙ ЛЕГЕНДАРНЫЙ СКИН: СТАРЫЙ HDD! 🎉";
+                }
+            }
+            if(stats.totalBugsFixed >= 150 && !legendarySkins.kain.unlocked){
+                legendarySkins.kain.unlocked = true;
+                renderShopModal();
+                statusDiv.innerHTML = "🌌 НОВЫЙ ЛЕГЕНДАРНЫЙ СКИН: KAIN! 🌌";
+            }
+            
+            saveData();
+            if(gameMode === 'endless'){
+                statusDiv.innerHTML = "💀 ТЕБЯ ВСЕ ЖЕ ДОСТАЛИ БАГИ СИСТЕМЫ 💀";
+            } else {
+                statusDiv.innerHTML = "💀 КОД С БАГАМИ... ПОПРОБУЙ ЕЩЁ 💀";
+            }
+            statusDiv.style.color = "#ff8866";
+        }
+        
+        function jump(){
+            if(victory) return;
+            const now = performance.now();
+            if(now - lastJumpTime < 80) return;
+            lastJumpTime = now;
+            if(!gameRunning){ resetGame(); return; }
+            if(player.grounded && !jumpLock){
+                player.vy = jumpPower;
+                player.grounded = false;
+                jumpLock = true;
+                stats.totalJumps++;
+                points++;
+                updatePointsDisplay();
+                playJumpSound();
+                setTimeout(() => { jumpLock = false; }, 100);
+                saveData();
+            }
+        }
+        
+        function spawnObstacle(){
+            let idx = Math.floor(Math.random() * OBSTACLES_LIB.length);
+            let t = OBSTACLES_LIB[idx];
+            obstacles.push({
+                x: W,
+                y: GROUND_Y - t.h,
+                w: t.w,
+                h: t.h,
+                color1: t.color1,
+                color2: t.color2,
+                icon: t.icon,
+                name: t.name,
+                hit: false
+            });
+        }
+        
+        function updateGame(){
+            if(!gameRunning || victory){
+                if(youDiedOpacity > 0) youDiedOpacity -= 0.02;
+                return;
+            }
+            player.vy += gravity;
+            player.y += player.vy;
+            if(player.y >= GROUND_Y - PLAYER_H){
+                player.y = GROUND_Y - PLAYER_H;
+                player.vy = 0;
+                player.grounded = true;
+            } else {
+                player.grounded = false;
+            }
+            for(let i=0; i<obstacles.length; i++){
+                let o = obstacles[i];
+                o.x -= currentSpeed;
+                if(!o.hit && player.x + player.width > o.x && player.x < o.x + o.w &&
+                   player.y + player.height > o.y && player.y < o.y + o.h){
+                    o.hit = true;
+                    gameOver();
+                    if(!gameRunning) return;
+                }
+            }
+            obstacles = obstacles.filter(o => o.x + o.w > 0);
+            
+            let bugsPassed = 0;
+            for(let i=0; i<obstacles.length; i++){
+                if(obstacles[i].x + obstacles[i].w < 0) bugsPassed++;
+            }
+            if(bugsPassed > 0){
+                points += bugsPassed * 2;
+                stats.totalBugsFixed += bugsPassed;
+                updatePointsDisplay();
+                saveData();
+            }
+            
+            if(gameMode === 'victory' && gameRunning){
+                progress += 0.02;
+                if(progress > 100) progress = 100;
+                updateProgressUI();
+            }
+            
+            if(spawnTimer <= 0){
+                spawnObstacle();
+                let randomGap = Math.floor(Math.random() * (spawnMaxGap - spawnMinGap + 1)) + spawnMinGap;
+                let speedBonus = Math.floor(currentScore / speedRamp);
+                randomGap = Math.max(spawnMinGap - 4, randomGap - speedBonus);
+                if(randomGap < 15) randomGap = 15;
+                spawnTimer = randomGap;
+            } else {
+                spawnTimer--;
+            }
+            
+            currentSpeed = baseSpeed + Math.floor(currentScore / speedRamp);
+            let maxSpeed = currentDifficulty === 'easy' ? 7 : currentDifficulty === 'medium' ? 9 : currentDifficulty === 'hard' ? 11 : currentDifficulty === 'extreme' ? 13 : 15;
+            if(currentSpeed > maxSpeed) currentSpeed = maxSpeed;
+            currentScore += 0.45;
+            scoreSpan.innerText = Math.floor(currentScore);
+        }
+        
+        function draw(){
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = "#021016";
+            ctx.fillRect(0, 0, W, H);
+            for(let i=0;i<90;i++){
+                ctx.fillStyle = `rgba(30, 210, 70, ${0.04 + Math.sin(Date.now()*0.004 + i)*0.02})`;
+                ctx.fillRect(i*13, 0, 5, H);
+            }
+            ctx.fillStyle = "#2a3e35";
+            ctx.fillRect(0, GROUND_Y - 8, W, 20);
+            ctx.fillStyle = "#6f9e6f";
+            for(let s=0;s<20;s++) ctx.fillRect(s*45, GROUND_Y - 4, 28, 6);
+            ctx.fillStyle = "#c0ffa0";
+            ctx.fillRect(0, GROUND_Y - 2, W, 3);
+            
+            for(let o of obstacles){
+                ctx.fillStyle = o.color1;
+                ctx.fillRect(o.x, o.y, o.w, o.h);
+                ctx.fillStyle = o.color2;
+                ctx.fillRect(o.x+4, o.y+6, o.w-8, 6);
+                ctx.font = `${o.w-4}px monospace`;
+                ctx.fillStyle = "#f7f2cf";
+                ctx.fillText(o.icon, o.x+4, o.y+o.h-8);
+                if(o.name === 'bsod_monitor'){
+                    ctx.fillStyle = "#ff8c5a";
+                    ctx.fillRect(o.x+o.w-8, o.y-6, 6, 8);
+                }
+            }
+            
+            let skin = normalSkins[currentSkin] || legendarySkins[currentSkin];
+            if(legendarySkins[currentSkin] && legendarySkins[currentSkin].legendary && legendarySkins[currentSkin].unlocked){
+                if(currentSkin === 'coder') drawCoder();
+                else if(currentSkin === 'hdd') drawHdd();
+                else if(currentSkin === 'neon') drawNeon();
+                else if(currentSkin === 'kain') drawKain();
+                else drawGenericSkin("👤", "#3bc9b1");
+            } else if(normalSkins[currentSkin] && normalSkins[currentSkin].unlocked){
+                drawGenericSkin(normalSkins[currentSkin].icon, normalSkins[currentSkin].color);
+            } else {
+                drawCoder();
+            }
+            
+            if(player.grounded && gameRunning && !victory){
+                ctx.fillStyle = "#adffae";
+                ctx.fillRect(player.x-10, player.y+player.height-6, 12, 5);
+            }
+            if(youDiedOpacity > 0){
+                ctx.font = "bold 46px 'Courier New'";
+                ctx.fillStyle = `rgba(255, 60, 60, ${youDiedOpacity})`;
+                ctx.fillText("YOU DIED!", W/2 - 110, H/2 - 40);
+                ctx.font = "bold 18px 'Courier New'";
+                ctx.fillStyle = `rgba(255, 200, 100, ${youDiedOpacity})`;
+                ctx.fillText("RESTART", W/2 - 45, H/2 + 25);
+            }
+            if(deathFlash > 0){
+                ctx.fillStyle = "rgba(255, 40, 20, 0.5)";
+                ctx.fillRect(0, 0, W, H);
+                deathFlash--;
+            }
+            ctx.font = "bold 26px 'Courier New'";
+            ctx.fillStyle = "#cfffc0";
+            ctx.fillText(`🏁${Math.floor(currentScore)}м`, W-115, 48);
+            ctx.font = "13px monospace";
+            ctx.fillStyle = "#7effb0";
+            let diffText = currentDifficulty === 'easy' ? '🟢 EASY' : currentDifficulty === 'medium' ? '🟡 MEDIUM' : currentDifficulty === 'hard' ? '🟠 HARD' : currentDifficulty === 'extreme' ? '🔴 EXTREME' : '💀 INSANE';
+            ctx.fillText(diffText, 20, 38);
+            if(victory){
+                ctx.font = "bold 32px 'Courier New'";
+                ctx.fillStyle = "#f1c40f";
+                ctx.fillText("КОД ГОТОВ!", W/2 - 100, H/2 - 60);
+                ctx.font = "18px monospace";
+                ctx.fillStyle = "#2ecc71";
+                ctx.fillText("ТЫ СМОГ НАПИСАТЬ КОД БЕЗ БАГОВ", W/2 - 185, H/2 + 20);
+            }
+        }
+        
+        function drawGenericSkin(icon, color){
+            ctx.fillStyle = color;
+            ctx.fillRect(player.x+4, player.y+8, 18, 12);
+            ctx.fillStyle = "#259d87";
+            ctx.fillRect(player.x+6, player.y+2, 14, 12);
+            ctx.fillStyle = "#f5e2b0";
+            ctx.fillRect(player.x+10, player.y-2, 6, 8);
+            ctx.fillStyle = "#4d4f6b";
+            ctx.fillRect(player.x+18, player.y+10, 10, 14);
+            ctx.fillStyle = "#bdeeff";
+            ctx.fillRect(player.x+20, player.y+12, 6, 8);
+            ctx.fillStyle = "#222";
+            ctx.fillRect(player.x+8, player.y+6, 3, 3);
+            ctx.fillRect(player.x+16, player.y+6, 3, 3);
+            ctx.fillStyle = "#7effc0";
+            ctx.fillRect(player.x+9, player.y+14, 8, 4);
+            ctx.font = "18px monospace";
+            ctx.fillStyle = "#fff";
+            ctx.fillText(icon, player.x+6, player.y+26);
+        }
+        
+        function drawCoder(){
+            ctx.fillStyle = "#3bc9b1";
+            ctx.fillRect(player.x+4, player.y+8, 18, 12);
+            ctx.fillStyle = "#259d87";
+            ctx.fillRect(player.x+6, player.y+2, 14, 12);
+            ctx.fillStyle = "#f5e2b0";
+            ctx.fillRect(player.x+10, player.y-2, 6, 8);
+            ctx.fillStyle = "#4d4f6b";
+            ctx.fillRect(player.x+18, player.y+10, 10, 14);
+            ctx.fillStyle = "#bdeeff";
+            ctx.fillRect(player.x+20, player.y+12, 6, 8);
+            ctx.fillStyle = "#222";
+            ctx.fillRect(player.x+8, player.y+6, 3, 3);
+            ctx.fillRect(player.x+16, player.y+6, 3, 3);
+            ctx.fillStyle = "#7effc0";
+            ctx.fillRect(player.x+9, player.y+14, 8, 4);
+            ctx.fillStyle = "#1a1a2e";
+            ctx.fillRect(player.x+6, player.y+6, 7, 4);
+            ctx.fillRect(player.x+14, player.y+6, 7, 4);
+        }
+        
+        function drawHdd(){
+            ctx.fillStyle = "#4e5b62";
+            ctx.fillRect(player.x, player.y, 24, 32);
+            ctx.fillStyle = "#2c3e50";
+            ctx.fillRect(player.x+4, player.y+10, 16, 12);
+            ctx.fillStyle = "#f1c40f";
+            ctx.fillRect(player.x+6, player.y+16, 4, 4);
+            ctx.fillRect(player.x+14, player.y+16, 4, 4);
+            ctx.fillStyle = "#e74c3c";
+            ctx.fillRect(player.x+10, player.y+24, 4, 4);
+            ctx.fillStyle = "#ecf0f1";
+            ctx.fillRect(player.x+8, player.y+8, 8, 6);
+            for(let i=0; i<hddLives; i++){
+                ctx.fillStyle = "#e74c3c";
+                ctx.fillRect(player.x-8-i*6, player.y+5, 5, 6);
+            }
+        }
+        
+        function drawNeon(){
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = "#00ffff";
+            ctx.fillStyle = "#00ffff";
+            ctx.fillRect(player.x+4, player.y+8, 18, 12);
+            ctx.fillStyle = "#00ccff";
+            ctx.fillRect(player.x+6, player.y+2, 14, 12);
+            ctx.fillStyle = "#ffff00";
+            ctx.fillRect(player.x+10, player.y-2, 6, 8);
+            ctx.fillStyle = "#00aaff";
+            ctx.fillRect(player.x+18, player.y+10, 10, 14);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(player.x+20, player.y+12, 6, 8);
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(player.x+8, player.y+6, 3, 3);
+            ctx.fillRect(player.x+16, player.y+6, 3, 3);
+            ctx.fillStyle = "#ff00ff";
+            ctx.fillRect(player.x+9, player.y+14, 8, 4);
+            ctx.shadowBlur = 0;
+            for(let i=0;i<3;i++){
+                ctx.fillStyle = `rgba(0, 255, 255, 0.5)`;
+                ctx.fillRect(player.x-5, player.y+5+i*8, 35, 2);
+            }
+        }
+        
+        function drawKain(){
+            ctx.fillStyle = "#cc0000";
+            ctx.fillRect(player.x+2, player.y+6, 22, 22);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(player.x+2, player.y+6, 22, 8);
+            ctx.fillStyle = "#111111";
+            ctx.fillRect(player.x+4, player.y+24, 18, 8);
+            ctx.fillStyle = "#222222";
+            ctx.fillRect(player.x+4, player.y+30, 8, 4);
+            ctx.fillRect(player.x+14, player.y+30, 8, 4);
+            ctx.fillStyle = "#e8d5b7";
+            ctx.fillRect(player.x+8, player.y-4, 10, 10);
+            ctx.fillStyle = "#d4b896";
+            ctx.fillRect(player.x+9, player.y+2, 8, 4);
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(player.x+9, player.y-2, 2, 4);
+            ctx.fillRect(player.x+15, player.y-2, 2, 4);
+            ctx.fillStyle = "#ff0000";
+            ctx.fillRect(player.x+10, player.y-1, 1, 2);
+            ctx.fillRect(player.x+16, player.y-1, 1, 2);
+            ctx.fillStyle = "#8b0000";
+            ctx.fillRect(player.x+6, player.y-8, 14, 5);
+            ctx.fillRect(player.x+4, player.y-6, 4, 4);
+            ctx.fillRect(player.x+18, player.y-6, 4, 4);
+            ctx.fillStyle = "rgba(200, 0, 200, 0.4)";
+            ctx.fillRect(player.x-6, player.y+player.height-4, 38, 8);
+        }
+        
+        function gameLoop(){
+            updateGame();
+            draw();
+            animFrame = requestAnimationFrame(gameLoop);
+        }
+        
+        function onJump(e){
+            e.preventDefault();
+            jump();
+            return false;
+        }
+        
+        resetBtn.addEventListener('click', (e) => { e.stopPropagation(); resetGame(); });
+        mobileJumpBtn.addEventListener('click', onJump);
+        canvas.addEventListener('touchstart', onJump, { passive: false });
+        canvas.addEventListener('mousedown', onJump);
+        window.addEventListener('keydown', (e) => { if(e.code === 'Space'){ e.preventDefault(); jump(); } });
+        dailyBtn.addEventListener('click', () => dailyBonus());
+        
+        loadData();
+        setDifficultyParams('medium');
+        applySkinBonuses();
+        resetGame();
+        gameLoop();
+    })();
+</script>
+</body>
+</html>
